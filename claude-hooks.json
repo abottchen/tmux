@@ -88,6 +88,28 @@
           }
         ]
       }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/projects/tmux/claude-tmux-state.sh done",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/projects/tmux/claude-tmux-state.sh done",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

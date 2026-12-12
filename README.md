@@ -11,6 +11,10 @@ ln -s ~/projects/tmux/.tmux.conf ~/.tmux.conf
 tmux source-file ~/.tmux.conf    # if tmux is already running
 ```
 
+Mouse-drag selections go to the Windows clipboard through `wl-copy` (WSLg)
+when it's installed. Without it, tmux's default binding copies to the tmux
+buffer and `set-clipboard on` passes the selection to the terminal (OSC 52).
+
 ## Claude Code activity marker
 
 Each window in the status bar gets a marker when a Claude Code session in it
@@ -37,7 +41,12 @@ outside tmux.
 | `SessionStart`, `SessionEnd`     | `clear` |
 | `UserPromptSubmit`, `PostToolUse` | `busy` (`PostToolUse` also covers resuming after a permission prompt) |
 | `PermissionRequest`, `Notification`, `PreToolUse` on `AskUserQuestion` | `attn` |
-| `Stop`                           | `done`  |
+| `Stop`, `StopFailure` (turn ended by an API error) | `done` |
+| `Interrupt` (Esc, or denying a permission prompt) | `done` |
+
+`Stop` doesn't run when a turn is interrupted, and a denied permission prompt
+ends the turn without `PostToolUse`; the `Interrupt` hook covers both. It needs
+a Claude Code recent enough to have the `Interrupt` event (2.1.346 has it).
 
 The `idle_prompt` notification (sent about 60s after a finished turn) is
 ignored, so a finished turn stays `✓`. That filter uses `jq`. Without `jq`,
