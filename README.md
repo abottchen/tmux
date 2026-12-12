@@ -55,8 +55,8 @@ the marker turns from `✓` to `!` after about a minute.
 ### Setup
 
 `claude-hooks.json` holds the hooks, pointing at
-`~/projects/tmux/claude-tmux-state.sh`. To merge them into
-`~/.claude/settings.json` while keeping any hooks you already have:
+`~/projects/tmux/claude-tmux-state.sh`. This merges them into
+`~/.claude/settings.json`, keeping any other hooks you have:
 
 ```sh
 REPO=~/projects/tmux   # change if the repo lives elsewhere
@@ -64,15 +64,22 @@ f=~/.claude/settings.json
 mkdir -p ~/.claude; [ -f "$f" ] || echo '{}' > "$f"
 cp "$f" "$f.bak"
 jq --arg s "$REPO/claude-tmux-state.sh" --slurpfile new "$REPO/claude-hooks.json" '
-  .hooks = reduce ($new[0].hooks | to_entries[]) as $e (.hooks // {};
-    .[$e.key] = ((.[$e.key] // []) + ($e.value
-      | map(.hooks |= map(.command |= sub("^\\S+"; $s))))))
+  # Drop earlier copies of these hooks, so re-running replaces them
+  ((.hooks // {})
+    | map_values(map(.hooks |= map(select(.command // "" | contains("claude-tmux-state.sh") | not)))
+                 | map(select(.hooks | length > 0)))
+    | with_entries(select(.value | length > 0))) as $kept
+  | .hooks = reduce ($new[0].hooks | to_entries[]) as $e ($kept;
+      .[$e.key] = ((.[$e.key] // []) + ($e.value
+        | map(.hooks |= map(.command |= sub("^\\S+"; $s))))))
 ' "$f.bak" > "$f"
 ```
 
-The original is kept as `settings.json.bak`. Running the merge twice adds the hooks twice, so run it once. Then restart
-any running Claude sessions, or open `/hooks` in each one, so they pick up the
-hooks.
+The previous file is kept as `settings.json.bak`. The merge is safe to re-run:
+it first removes any hook whose command mentions `claude-tmux-state.sh`, then
+adds the current set, so it's also how you pick up changes to
+`claude-hooks.json` after a `git pull`. Then restart any running Claude
+sessions, or open `/hooks` in each one, so they pick up the hooks.
 
 ### Limits
 
