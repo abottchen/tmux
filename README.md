@@ -112,3 +112,18 @@ Each hook adds about 120ms through `wsl.exe`, but only inside tmux. Shells
 started before `WSLENV` was set won't pass `TMUX_PANE` along: start
 PowerShell from a new tmux window, or
 `export WSLENV="$WSLENV:TMUX_PANE"` first.
+
+## pi activity marker
+
+The same markers for the pi coding
+agent, read from the pane option `@pi_state` (`busy`, `done`, `attn`) by the
+`@pi_ind` format. A window with both Claude and pi shows Claude's marker
+first. Nothing in this repo sets `@pi_state`; it is set by:
+
+- `tmux-state.ts` in the pisetup repo, a pi extension that runs `tmux`
+  directly;
+- the llama-server repo's pi box (pi in Docker, started by `pi-docker.ps1`
+  from a WSL tmux pane), which relays pi's state to the pane through
+  `wsl.exe`. It relies on the `WSLENV` line above.
+
+Where nothing sets it, the marker never shows.
