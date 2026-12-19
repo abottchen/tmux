@@ -34,7 +34,7 @@ When a window has several Claude panes, the most urgent marker is shown
 Claude Code hooks call `claude-tmux-state.sh <state>`. The script sets the
 pane option `@claude_state` on `$TMUX_PANE`, and the `@claude_ind` format in
 `.tmux.conf` reads it from every pane in the window. The script does nothing
-outside tmux.
+outside tmux, unless Claude is running over ssh (see below).
 
 | Hook event                       | State   |
 |----------------------------------|---------|
@@ -88,6 +88,38 @@ sessions, or open `/hooks` in each one, so they pick up the hooks.
   hook runs and the pane keeps its last marker until another Claude session
   starts in it.
 - `✓` stays until your next prompt. Switching to the window doesn't clear it.
+
+### Claude on another machine, over ssh
+
+Run Claude on a remote host from a tmux pane here (`ssh host`, then `claude`)
+and the marker still shows on this side, as long as the remote host has this
+repo, the hooks, and Claude's own terminal title turned off:
+
+1. Clone the repo and run the hook merge above on the remote host. It needs
+   `jq` but not tmux.
+2. In the remote `~/.claude/settings.json`, set
+   `"env": {"CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1"}`. Otherwise Claude
+   replaces the title whenever it renames the session, and the marker
+   disappears until the next hook.
+
+On the remote side, with no `$TMUX_PANE` but `$SSH_CONNECTION` set and a
+`TERM` of `tmux*`/`screen*` (ssh carries the local `TERM` across), the script
+sets the pane title to `claude:<state>` with an OSC 2 escape. Hooks run
+without a controlling terminal, so it writes to the terminal of the `claude`
+process it was started from. The `@claude_pane` format in `.tmux.conf` reads
+that title, but only while the pane is running `ssh`.
+
+If you run tmux on the remote host and start Claude inside it, `$TMUX_PANE`
+is set there, so the remote tmux shows the marker in its own status bar
+instead.
+
+Remote limits:
+
+- A remote Claude killed outright leaves its title. The marker goes away when
+  ssh exits, but comes back if you ssh again from the same pane, until a new
+  Claude session starts there.
+- The remote pane loses Claude's session-name title, which this status bar
+  doesn't show anyway.
 
 ### WSL: Windows `claude.exe` inside tmux
 
