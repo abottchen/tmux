@@ -145,6 +145,36 @@ started before `WSLENV` was set won't pass `TMUX_PANE` along: start
 PowerShell from a new tmux window, or
 `export WSLENV="$WSLENV:TMUX_PANE"` first.
 
+## Screenshots for Claude, local or over ssh
+
+Claude reads a pasted image from the clipboard of the machine it runs on, so
+over ssh it can't see a screenshot taken on Windows. Instead, take the
+screenshot (`Win+Shift+S` saves it to `Pictures\Screenshots`), then in the
+Claude pane press:
+
+| Keys            | Does                                         |
+|-----------------|----------------------------------------------|
+| `prefix S`      | types the newest screenshot's path           |
+| `prefix C-s`    | asks how many, then types that many paths, oldest first |
+
+Then add your question and press Enter; Claude opens the file itself.
+
+`tmux-send-screenshot.sh` checks whether the pane's foreground program is
+`ssh`. If so, it copies the files to `~/shots/shot-<taken>.png` on that host,
+in one connection, reusing the running ssh's host, `-p`, `-l`, `-i`, `-J`,
+`-F` and `-o` so `~/.ssh/config` still applies. Then it types the remote
+paths. Nothing needs installing on the remote host, but the key must work
+without a passphrase prompt (`BatchMode`). Shots older than 7 days are deleted
+from `~/shots` on each send. In any other pane it types the quoted WSL paths
+instead.
+
+The folder is `/mnt/c/Users/$USER/Pictures/Screenshots` (or the OneDrive
+one). If your Windows user name differs, set it:
+`set -g @screenshot_dir '/mnt/c/Users/<you>/Pictures/Screenshots'`.
+
+The status line says how many were sent and how old the newest is, so an
+old screenshot sent by mistake is easy to spot.
+
 ## pi activity marker
 
 The same markers for the pi coding
